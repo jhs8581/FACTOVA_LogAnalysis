@@ -648,10 +648,15 @@ namespace FACTOVA_LogAnalysis
         /// <returns>선택된 날짜(DateTime). 선택이 없으면 오늘 날짜 반환.</returns>
         private DateTime GetSelectedDate()
         {
+            var datePicker = FindName("dateSelector") as System.Windows.Controls.DatePicker;
+            if (datePicker?.SelectedDate.HasValue == true)
+            {
+                return datePicker.SelectedDate.Value;
+            }
+
             var dateComboBox = FindName("dateComboBox") as System.Windows.Controls.ComboBox;
             if (dateComboBox != null && dateComboBox.SelectedItem != null)
             {
-                // DatePicker, DateTime, string 등 다양한 경우를 처리
                 if (dateComboBox.SelectedItem is DateTime dt)
                     return dt;
                 if (dateComboBox.SelectedItem is System.Windows.Controls.ComboBoxItem cbi)

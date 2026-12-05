@@ -34,11 +34,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="Views\SettingsControl.xaml.cs" />
-    <Compile Include="Views\UpdateNotificationWindow.xaml.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Content Include="Resources\FACTOVA_ULTIMATE_Transparent.ico" />
   </ItemGroup>
 
@@ -70,8 +65,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Page Include="Views\SettingsControl.xaml" />
-    <Page Include="Views\UpdateNotificationWindow.xaml" />
+    <Folder Include="Views\" />
   </ItemGroup>
 
 </Project>

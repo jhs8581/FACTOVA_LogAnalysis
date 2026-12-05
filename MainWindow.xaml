@@ -3,7 +3,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:views="clr-namespace:FACTOVA_LogAnalysis.Views"
         mc:Ignorable="d"
         Title="FACTOVA Log Analysis" Height="800" Width="1600" WindowState="Maximized">
     <Window.Resources>
@@ -70,23 +69,40 @@
     </Window.Resources>
 
     <Grid Margin="5">
-        <TabControl Grid.Row="0" Margin="5" Name="mainTabControl">
-            <TabItem Header="Log Analysis" Name="mainLogTb">
-                <Grid>
-                    <Grid.RowDefinitions>
+        <Grid>
+            <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" Name="RibbonRowDefinition"/>
+                        <RowDefinition Height="Auto" Name="SearchRowDefinition"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Top Controls -->
-                    <Expander Grid.Row="0" Name="RibbonExpander" Header="FACTOVA Log 분석" IsExpanded="True" 
+                    <!-- Compact ribbon-style top controls -->
+                    <Expander Grid.Row="0" Name="RibbonExpander" IsExpanded="False" 
                           Background="AliceBlue" BorderBrush="SteelBlue" BorderThickness="1" Margin="0,0,0,5">
+                        <Expander.Header>
+                            <DockPanel LastChildFill="False" Height="28">
+                                <TextBlock Text="FACTOVA Log 분석" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,12,0"/>
+                                <Menu Background="Transparent" VerticalAlignment="Center">
+                                    <MenuItem Header="폴더">
+                                        <MenuItem Header="폴더 열기" Click="OpenFolder_Click"/>
+                                        <MenuItem Header="폴더 변경" Click="ChangeFolderButton_Click"/>
+                                        <MenuItem Header="내문서 경로" Click="ResetFolderPathButton_Click"/>
+                                        <Separator/>
+                                        <MenuItem Header="메모장 열기" Click="OpenNotepad_Click"/>
+                                        <MenuItem Header="VSCode로 폴더 열기" Click="OpenInVSCodeButton_Click"/>
+                                        <MenuItem Header="도움말" Click="ShowHelp_Click"/>
+                                    </MenuItem>
+                                </Menu>
+                                <Border Margin="12,0,0,0" Padding="7,2" VerticalAlignment="Center"
+                                        Background="#F7FAFD" BorderBrush="#C6D3E2" BorderThickness="1" CornerRadius="3"
+                                        ToolTip="현재 지정된 로그 폴더">
+                                    <TextBlock Name="CurrentLogFolderTextBlock" Text="📁 폴더 경로 확인 중..."
+                                               MaxWidth="620" TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center" Foreground="#38536D" FontSize="12"/>
+                                </Border>
+                            </DockPanel>
+                        </Expander.Header>
                         <Grid Margin="10">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-
                             <!-- Log Folder Settings -->
                             <GroupBox Grid.Row="0" Header="폴더 설정" Margin="0,0,0,10" 
                                   Background="White" BorderBrush="LightSteelBlue">
@@ -130,88 +146,57 @@
                                 </StackPanel>
                             </GroupBox>
 
-                            <!-- Search and Filter Settings -->
-                            <GroupBox Grid.Row="1" Header="조회 조건" 
+
+                                        </Grid>
+                                    </Expander>
+
+                    <Expander Grid.Row="1" Name="SearchExpander" Header="조회 조건" IsExpanded="True"
+                          Background="AliceBlue" BorderBrush="SteelBlue" BorderThickness="1" Margin="0,0,0,5">
+                        <GroupBox Header="조회 조건" Margin="5"
                                   Background="White" BorderBrush="LightSteelBlue">
-                                <Grid Margin="10,5">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
+                            <Grid Margin="10,5">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
 
-                                    <!-- Single row: Date + Time + Search + Search Mode -->
-                                    <StackPanel Grid.Row="0" Orientation="Horizontal">
-                                        <Label Content="일자 :" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                                        <!-- Date selector: either DatePicker (default) or ComboBox (when custom log folder) -->
-                                        <ComboBox Name="dateComboBox" Width="100" Height="25" Margin="5,0,8,0" VerticalAlignment="Center" 
-                                                ToolTip="Select date from log files" IsEditable="False" SelectionChanged="DateComboBox_SelectionChanged" />
+                                <!-- Search and filter controls are inserted below by the existing content. -->
+                                <StackPanel Grid.Row="0" Orientation="Horizontal">
+                                    <Label Content="일자 :" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <DatePicker Name="dateSelector" Width="120" Height="25" Margin="5,0,4,0" VerticalAlignment="Center"
+                                                ToolTip="달력에서 로그 일자 선택" SelectedDateChanged="DateSelector_SelectedDateChanged"/>
+                                    <ComboBox Name="dateComboBox" Width="100" Height="25" Margin="0,0,4,0" VerticalAlignment="Center"
+                                              ToolTip="폴더에 있는 로그 일자 선택" IsEditable="False" SelectionChanged="DateComboBox_SelectionChanged"/>
+                                    <Button Name="RefreshLogDatesButton" Content="🔄" Width="28" Height="25" Margin="0,0,8,0"
+                                            Click="RefreshLogDatesButton_Click" ToolTip="폴더의 로그 일자 새로고침"/>
 
-                                        <!-- Time Range Filter with ComboBox presets -->
-                                        <ComboBox Name="timePresetComboBox" Width="70" Height="25" Margin="0,0,4,0" VerticalAlignment="Center"
-                                             ToolTip="Select time preset" SelectionChanged="TimePresetComboBox_SelectionChanged">
-                                            <ComboBoxItem Content="종일" Tag="00:00~23:59"/>
-                                            <ComboBoxItem Content="오전" Tag="08:00~12:59"/>
-                                            <ComboBoxItem Content="오후" Tag="13:00~16:59"/>
-                                            <ComboBoxItem Content="잔업" Tag="17:30~20:30"/>
-                                            <ComboBoxItem Content="07시" Tag="07:00~07:59"/>
-                                            <ComboBoxItem Content="08시" Tag="08:00~08:59"/>
-                                            <ComboBoxItem Content="09시" Tag="09:00~09:59"/>
-                                            <ComboBoxItem Content="10시" Tag="10:00~10:59"/>
-                                            <ComboBoxItem Content="11시" Tag="11:00~11:59"/>
-                                            <ComboBoxItem Content="12시" Tag="12:00~12:59"/>
-                                            <ComboBoxItem Content="13시" Tag="13:00~13:59"/>
-                                            <ComboBoxItem Content="14시" Tag="14:00~14:59"/>
-                                            <ComboBoxItem Content="15시" Tag="15:00~15:59"/>
-                                            <ComboBoxItem Content="16시" Tag="16:00~16:59"/>
-                                            <ComboBoxItem Content="17시" Tag="17:00~17:59"/>
-                                            <ComboBoxItem Content="18시" Tag="18:00~18:59"/>
-                                            <ComboBoxItem Content="19시" Tag="19:00~19:59"/>
-                                            <ComboBoxItem Content="20시" Tag="20:00~20:59"/>
-                                            <ComboBoxItem Content="21시" Tag="21:00~21:59"/>
-                                            <ComboBoxItem Content="22시" Tag="22:00~22:59"/>
-                                            <ComboBoxItem Content="23시" Tag="23:00~23:59"/>
-                                            <ComboBoxItem Content="00시" Tag="00:00~00:59"/>
-                                            <ComboBoxItem Content="01시" Tag="01:00~01:59"/>
-                                            <ComboBoxItem Content="02시" Tag="02:00~02:59"/>
-                                            <ComboBoxItem Content="03시" Tag="03:00~03:59"/>
-                                            <ComboBoxItem Content="04시" Tag="04:00~04:59"/>
-                                            <ComboBoxItem Content="05시" Tag="05:00~05:59"/>
-                                            <ComboBoxItem Content="06시" Tag="06:00~06:59"/>
-                                        </ComboBox>
+                                    <ComboBox Name="timePresetComboBox" Width="70" Height="25" Margin="0,0,4,0" VerticalAlignment="Center"
+                                              ToolTip="Select time preset" SelectionChanged="TimePresetComboBox_SelectionChanged">
+                                        <ComboBoxItem Content="종일" Tag="00:00~23:59"/><ComboBoxItem Content="오전" Tag="08:00~12:59"/><ComboBoxItem Content="오후" Tag="13:00~16:59"/><ComboBoxItem Content="잔업" Tag="17:30~20:30"/><ComboBoxItem Content="07시" Tag="07:00~07:59"/><ComboBoxItem Content="08시" Tag="08:00~08:59"/><ComboBoxItem Content="09시" Tag="09:00~09:59"/><ComboBoxItem Content="10시" Tag="10:00~10:59"/><ComboBoxItem Content="11시" Tag="11:00~11:59"/><ComboBoxItem Content="12시" Tag="12:00~12:59"/><ComboBoxItem Content="13시" Tag="13:00~13:59"/><ComboBoxItem Content="14시" Tag="14:00~14:59"/><ComboBoxItem Content="15시" Tag="15:00~15:59"/><ComboBoxItem Content="16시" Tag="16:00~16:59"/><ComboBoxItem Content="17시" Tag="17:00~17:59"/><ComboBoxItem Content="18시" Tag="18:00~18:59"/><ComboBoxItem Content="19시" Tag="19:00~19:59"/><ComboBoxItem Content="20시" Tag="20:00~20:59"/><ComboBoxItem Content="21시" Tag="21:00~21:59"/><ComboBoxItem Content="22시" Tag="22:00~22:59"/><ComboBoxItem Content="23시" Tag="23:00~23:59"/><ComboBoxItem Content="00시" Tag="00:00~00:59"/><ComboBoxItem Content="01시" Tag="01:00~01:59"/><ComboBoxItem Content="02시" Tag="02:00~02:59"/><ComboBoxItem Content="03시" Tag="03:00~03:59"/><ComboBoxItem Content="04시" Tag="04:00~04:59"/><ComboBoxItem Content="05시" Tag="05:00~05:59"/><ComboBoxItem Content="06시" Tag="06:00~06:59"/>
+                                    </ComboBox>
 
-                                        <TextBox Name="fromTimeTextBox" Width="50" Height="25" Margin="0,0,4,0" VerticalAlignment="Center" 
-                                             ToolTip="From time (HH:MM format)" Text="00:00" MaxLength="5" FontSize="14"/>
-                                        <TextBlock Text="~" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,4,0"/>
-                                        <TextBox Name="toTimeTextBox" Width="50" Height="25" Margin="0,0,12,0" VerticalAlignment="Center" 
-                                             ToolTip="To time (HH:MM format)" Text="23:59" MaxLength="5" FontSize="14"/>
-
-                                        <Separator Margin="6,0"/>
-
-                                        <!-- Search and mode on same line -->
-                                        <Label Content="검색어 :" VerticalAlignment="Center" FontWeight="SemiBold" Margin="6,0,4,0"/>
-                                        <TextBox Name="searchTextBox" Width="180" VerticalAlignment="Center" Margin="0,0,12,0" Height="25"/>
-                                        <Label Content="검색어 범위 :" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,4,0"/>
-                                        <ComboBox Name="searchModeComboBox" Width="100" Height="25" Margin="0,0,8,0" VerticalAlignment="Center" 
-                                              ToolTip="Select search mode">
-                                            <ComboBoxItem Content="처음과 끝" Tag="Range" ToolTip="Show range around search text"/>
-                                            <ComboBoxItem Content="검색어 이전" Tag="Before" ToolTip="Show all logs before first match"/>
-                                            <ComboBoxItem Content="검색어 이후" Tag="After" ToolTip="Show all logs after first match"/>
-                                        </ComboBox>
-                                        <!-- Moved main Submit button here so it's next to search controls -->
-                                        <Button Name="SubmitButton" Content="🚀 불러오고 시각화" Width="140" Margin="8,0,0,0" 
+                                    <TextBox Name="fromTimeTextBox" Width="50" Height="25" Margin="0,0,4,0" VerticalAlignment="Center" ToolTip="From time (HH:MM format)" Text="00:00" MaxLength="5" FontSize="14"/>
+                                    <TextBlock Text="~" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,4,0"/>
+                                    <TextBox Name="toTimeTextBox" Width="50" Height="25" Margin="0,0,12,0" VerticalAlignment="Center" ToolTip="To time (HH:MM format)" Text="23:59" MaxLength="5" FontSize="14"/>
+                                    <Separator Margin="6,0"/>
+                                    <Label Content="검색어 :" VerticalAlignment="Center" FontWeight="SemiBold" Margin="6,0,4,0"/>
+                                    <TextBox Name="searchTextBox" Width="180" VerticalAlignment="Center" Margin="0,0,12,0" Height="25"/>
+                                    <Label Content="검색어 범위 :" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,4,0"/>
+                                    <ComboBox Name="searchModeComboBox" Width="100" Height="25" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="Select search mode">
+                                        <ComboBoxItem Content="처음과 끝" Tag="Range" ToolTip="Show range around search text"/><ComboBoxItem Content="검색어 이전" Tag="Before" ToolTip="Show all logs before first match"/><ComboBoxItem Content="검색어 이후" Tag="After" ToolTip="Show all logs after first match"/>
+                                    </ComboBox>
+                                    <Button Name="SubmitButton" Content="🚀 불러오고 시각화" Width="140" Margin="8,0,0,0"
                                             Click="SubmitButton_Click" Background="LightGreen" Foreground="DarkGreen" FontWeight="SemiBold"
                                             ToolTip="Load logs according to selected options"/>
-                                        <!-- 진행 시간 표시 (테스트용으로 항상 보이게) -->
-                                        <TextBlock Name="LoadProgressTextBlock" Text="" VerticalAlignment="Center" Margin="10,0,0,0" 
+                                    <TextBlock Name="LoadProgressTextBlock" Text="" VerticalAlignment="Center" Margin="10,0,0,0"
                                                FontWeight="Bold" FontSize="16" Foreground="Red" Visibility="Visible"/>
-                                    </StackPanel>
-                                </Grid>
-                            </GroupBox>
-                        </Grid>
+                                </StackPanel>
+                            </Grid>
+                        </GroupBox>
                     </Expander>
 
                     <!-- Main Content - TabControl -->
-                    <TabControl Grid.Row="1" Margin="5" Name="LogTabControl">
+                    <TabControl Grid.Row="2" Margin="5" Name="LogTabControl">
 
                         <!-- Tab 1: SFC Log (Text) with Format Toolbar -->
                         <TabItem Header="📝 SFC Log (Text)" Name="LogAnalysisTab">
@@ -485,66 +470,53 @@
                                 </Grid.RowDefinitions>
 
                                 <!-- Toolbar -->
-                                <Border Grid.Row="0" Background="AliceBlue" BorderBrush="SteelBlue" BorderThickness="0,0,0,1" Padding="8,6">
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                        </Grid.RowDefinitions>
-
-                                        <!-- Row 1: Font size + view controls -->
-                                        <Grid Grid.Row="0" Margin="0,0,0,6">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <!-- Left side: font size + view controls -->
-                                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-                                                    <Label Content="Font Size:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,6,0"/>
-                                                    <TextBox Name="DataGridFontSizeTextBox" Width="42" Height="26" Text="11" TextAlignment="Center" VerticalContentAlignment="Center" IsReadOnly="True" Margin="0,0,6,0"/>
-                                                    <Button Name="DataGridFontSizeDecreaseButton" Content="-" Width="30" Height="26" Margin="0,0,4,0" Click="DataGridFontSizeDecrease_Click" ToolTip="Decrease DataGrid Font Size"/>
-                                                    <Button Name="DataGridFontSizeIncreaseButton" Content="+" Width="30" Height="26" Margin="0,0,8,0" Click="DataGridFontSizeIncrease_Click" ToolTip="Increase DataGrid Font Size"/>
-                                                    <Button Name="ApplyDataGridFontSizeButton" Content="개별 변경" Width="70" Height="26" Margin="0,0,6,0" Click="ApplyDataGridFontSizeButton_Click" ToolTip="Apply font size to DataGrids"/>
-                                                    <Button Name="ApplyAllFontSizesButton" Content="전체 변경" Width="70" Height="26" Margin="0,0,2,0" Click="ApplyAllFontSizesButton_Click" ToolTip="Apply both Text and DataGrid font sizes"/>
+                                <Border Grid.Row="0" Background="#F7F9FC" BorderBrush="#D8E1ED" BorderThickness="0,0,0,1" Padding="8,5">
+                                    <DockPanel LastChildFill="True">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Left">
+                                            <!-- Font group -->
+                                            <Border Background="#EEF3F8" BorderBrush="#CAD6E4" BorderThickness="1" CornerRadius="4" Padding="6,3" Margin="0,0,6,0">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="글꼴" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,6,0"/>
+                                                    <TextBox Name="DataGridFontSizeTextBox" Width="42" Height="26" Text="11" TextAlignment="Center" VerticalContentAlignment="Center" IsReadOnly="True" Margin="0,0,4,0"/>
+                                                    <Button Name="DataGridFontSizeDecreaseButton" Content="－" Width="28" Height="26" Margin="0,0,3,0" Click="DataGridFontSizeDecrease_Click" ToolTip="DataGrid 글꼴 축소"/>
+                                                    <Button Name="DataGridFontSizeIncreaseButton" Content="＋" Width="28" Height="26" Margin="0,0,6,0" Click="DataGridFontSizeIncrease_Click" ToolTip="DataGrid 글꼴 확대"/>
+                                                    <Button Name="ApplyDataGridFontSizeButton" Content="개별 적용" Height="26" Padding="8,0" Margin="0,0,3,0" Click="ApplyDataGridFontSizeButton_Click"/>
+                                                    <Button Name="ApplyAllFontSizesButton" Content="전체 적용" Height="26" Padding="8,0" Click="ApplyAllFontSizesButton_Click"/>
                                                 </StackPanel>
+                                            </Border>
 
-                                                <Separator VerticalAlignment="Stretch" Width="1" Margin="0,0,12,0"/>
+                                            <!-- View group -->
+                                            <Border Background="#EEF3F8" BorderBrush="#CAD6E4" BorderThickness="1" CornerRadius="4" Padding="6,3" Margin="0,0,6,0">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Name="ToggleViewModeButton" Content="탭으로 전환" Width="92" Height="26" Margin="0,0,4,0"
+                                                            Click="ToggleViewModeButton_Click" ToolTip="4분할 / 탭 화면 전환" Background="#DCE8F5"/>
+                                                    <Button Name="ToggleAllContentButton" Content="콘텐츠 닫기" Width="92" Height="26"
+                                                            Click="ToggleAllContentButton_Click" ToolTip="모든 Content 컬럼 표시 전환" Background="#E8EDF3"/>
+                                                </StackPanel>
+                                            </Border>
 
-                                                <Button Name="ToggleViewModeButton" Content="탭으로 전환" Width="100" Height="30" Margin="0,0,8,0" 
-                                            Click="ToggleViewModeButton_Click" ToolTip="Toggle between 4-panel and 4-tab view"
-                                            Background="LightSteelBlue" Foreground="DarkBlue"/>
-                                                <Button Name="ToggleAllContentButton" Content="콘텐츠 닫기" Width="100" Height="30" Margin="0,0,8,0" 
-                                            Click="ToggleAllContentButton_Click" ToolTip="Toggle Content column visibility"
-                                            Background="LightSteelBlue" Foreground="DarkBlue"/>
-                                                
-                                                <!-- ✨ Content Cell 높이 조절 -->
-                                                <Label Content="Content 높이:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="8,0,6,0"/>
-                                                <TextBox Name="ContentCellHeightTextBox" Width="42" Height="26" Text="100" TextAlignment="Center" VerticalContentAlignment="Center" IsReadOnly="True" Margin="0,0,6,0"/>
-                                                <Button Name="ContentCellHeightDecreaseButton" Content="-" Width="30" Height="26" Margin="0,0,4,0" Click="ContentCellHeightDecrease_Click" ToolTip="Decrease Content Cell Height"/>
-                                                <Button Name="ContentCellHeightIncreaseButton" Content="+" Width="30" Height="26" Margin="0,0,8,0" Click="ContentCellHeightIncrease_Click" ToolTip="Increase Content Cell Height"/>
-                                                <Button Name="ApplyContentCellHeightButton" Content="적용" Width="50" Height="26" Margin="0,0,8,0" Click="ApplyContentCellHeight_Click" ToolTip="Apply Content Cell Height" Background="LightGreen"/>
-                                                
-                                                <Button Name="GoToSameTimeButton" Content="⏱ 동일 시간 이동" Width="110" Height="30" Margin="0,0,0,0"
-                                            Click="GoToSameTimeButton_Click" ToolTip="Go to matching time in other DataGrids (use selected row's Time)"
-                                            Background="LightYellow" Foreground="DarkBlue"/>
-                                            </StackPanel>
-                                        </Grid>
+                                            <!-- Content height group -->
+                                            <Border Background="#EEF3F8" BorderBrush="#CAD6E4" BorderThickness="1" CornerRadius="4" Padding="6,3" Margin="0,0,6,0">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="콘텐츠 높이" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,6,0"/>
+                                                    <TextBox Name="ContentCellHeightTextBox" Width="42" Height="26" Text="100" TextAlignment="Center" VerticalContentAlignment="Center" Margin="0,0,4,0"/>
+                                                    <Button Name="ContentCellHeightDecreaseButton" Content="－" Width="28" Height="26" Margin="0,0,3,0" Click="ContentCellHeightDecrease_Click" ToolTip="높이 감소"/>
+                                                    <Button Name="ContentCellHeightIncreaseButton" Content="＋" Width="28" Height="26" Margin="0,0,6,0" Click="ContentCellHeightIncrease_Click" ToolTip="높이 증가"/>
+                                                    <Button Name="ApplyContentCellHeightButton" Content="적용" Height="26" Padding="8,0" Click="ApplyContentCellHeight_Click" Background="#D9F2DF"/>
+                                                </StackPanel>
+                                            </Border>
 
-                                        <!-- Row 2: Filters and status -->
-                                        <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Button Name="ClearAllFiltersButton" Content="🔄 필터 초기화" Width="120" Height="28" Margin="0,0,8,0" 
-                                        Click="ClearAllFiltersButton_Click" ToolTip="Clear all filters"
-                                        Background="LightYellow" Foreground="DarkOrange"/>
-                                            <Button Name="ExportDataGridButton" Content="📥 엑셀 다운로드" Width="120" Height="28" Margin="0,0,8,0"
-                                        Click="ExportDataGridButton_Click" ToolTip="Export active DataGrid to Excel (CSV)" Background="LightGreen" Foreground="DarkBlue"/>
-
-                                            <Separator Margin="10,0"/>
-                                            <TextBlock Name="AllDataGridStatusText" Text="Use main Load button with DataGrid option checked" 
-                                           VerticalAlignment="Center" FontWeight="SemiBold" Foreground="DarkBlue" Margin="12,0" FontSize="12" Visibility="Collapsed"/>
+                                            <!-- Actions -->
+                                            <Button Name="ClearAllFiltersButton" Content="필터 초기화" Height="32" Padding="10,0" Margin="0,0,4,0"
+                                                    Click="ClearAllFiltersButton_Click" ToolTip="모든 필터 초기화" Background="#FFF1C9"/>
+                                            <Button Name="GoToSameTimeButton" Content="동일 시간 이동" Height="32" Padding="10,0" Margin="0,0,4,0"
+                                                    Click="GoToSameTimeButton_Click" ToolTip="선택 행의 시간으로 다른 DataGrid 이동" Background="#FFF1C9"/>
+                                            <Button Name="ExportDataGridButton" Content="엑셀 다운로드" Height="32" Padding="10,0"
+                                                    Click="ExportDataGridButton_Click" ToolTip="현재 DataGrid 엑셀 다운로드" Background="#D9F2DF"/>
                                         </StackPanel>
-                                    </Grid>
+                                        <TextBlock Name="AllDataGridStatusText" DockPanel.Dock="Right" Text=""
+                                                   VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#3B5B84" Margin="8,0" FontSize="12" Visibility="Collapsed"/>
+                                    </DockPanel>
                                 </Border>
 
                                 <!-- 4-Panel DataGrid Area with GridSplitters -->
@@ -885,105 +857,73 @@
                                 </Grid.RowDefinitions>
 
                                 <!-- Toolbar -->
-                                <Border Grid.Row="0" Background="AliceBlue" BorderBrush="SteelBlue" BorderThickness="0,0,0,1" Padding="10,5">
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                        </Grid.RowDefinitions>
+                                <Border Grid.Row="0" Background="#F7F9FC" BorderBrush="#D8E1ED" BorderThickness="0,0,0,1" Padding="8,5">
+                                    <DockPanel LastChildFill="True">
+                                        <WrapPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                                            <Border Background="#EEF3F8" BorderBrush="#CAD6E4" BorderThickness="1" CornerRadius="4" Padding="6,3" Margin="0,0,6,0">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="글꼴" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,6,0"/>
+                                                    <TextBox Name="UnifiedLogFontSizeTextBox" Width="42" Height="26" Text="11" TextAlignment="Center" VerticalContentAlignment="Center" IsReadOnly="True" Margin="0,0,4,0"/>
+                                                    <Button Name="UnifiedLogFontSizeDecreaseButton" Content="－" Width="28" Height="26" Margin="0,0,3,0" Click="UnifiedLogFontSizeDecrease_Click" ToolTip="글꼴 축소"/>
+                                                    <Button Name="UnifiedLogFontSizeIncreaseButton" Content="＋" Width="28" Height="26" Click="UnifiedLogFontSizeIncrease_Click" ToolTip="글꼴 확대"/>
+                                                </StackPanel>
+                                            </Border>
 
-                                        <!-- Row 1: Font Size Controls -->
-                                        <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,5">
-                                            <Label Content="Font Size:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,6,0"/>
-                                            <TextBox Name="UnifiedLogFontSizeTextBox" Width="42" Height="26" Text="11" TextAlignment="Center" VerticalContentAlignment="Center" IsReadOnly="True" Margin="0,0,6,0"/>
-                                            <Button Name="UnifiedLogFontSizeDecreaseButton" Content="-" Width="30" Height="26" Margin="0,0,4,0" Click="UnifiedLogFontSizeDecrease_Click" ToolTip="Decrease Font Size"/>
-                                            <Button Name="UnifiedLogFontSizeIncreaseButton" Content="+" Width="30" Height="26" Margin="0,0,12,0" Click="UnifiedLogFontSizeIncrease_Click" ToolTip="Increase Font Size"/>
+                                            <Border Background="#EEF3F8" BorderBrush="#CAD6E4" BorderThickness="1" CornerRadius="4" Padding="6,3" Margin="0,0,6,0">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Name="ToggleUnifiedContentButton" Content="콘텐츠 닫기" Width="92" Height="26" Margin="0,0,6,0"
+                                                            Click="ToggleUnifiedContentButton_Click" ToolTip="Content 컬럼 표시 전환" Background="#E8EDF3"/>
+                                                    <TextBlock Text="콘텐츠 높이" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,6,0"/>
+                                                    <TextBox Name="UnifiedContentCellHeightTextBox" Width="42" Height="26" Text="100" TextAlignment="Center" VerticalContentAlignment="Center" Margin="0,0,4,0"/>
+                                                    <Button Name="UnifiedContentCellHeightDecreaseButton" Content="－" Width="28" Height="26" Margin="0,0,3,0" Click="UnifiedContentCellHeightDecrease_Click" ToolTip="높이 감소"/>
+                                                    <Button Name="UnifiedContentCellHeightIncreaseButton" Content="＋" Width="28" Height="26" Margin="0,0,6,0" Click="UnifiedContentCellHeightIncrease_Click" ToolTip="높이 증가"/>
+                                                    <Button Name="ApplyUnifiedContentCellHeightButton" Content="적용" Height="26" Padding="8,0" Click="ApplyUnifiedContentCellHeight_Click" Background="#D9F2DF"/>
+                                                </StackPanel>
+                                            </Border>
 
-                                            <Separator Margin="10,0"/>
+                                            <Button Name="ExportUnifiedLogButton" Content="엑셀 다운로드" Height="32" Padding="10,0" Margin="0,0,6,0"
+                                                    Click="ExportUnifiedLogButton_Click" ToolTip="통합 로그 엑셀 다운로드" Background="#D9F2DF"/>
 
-                                            <Button Name="ToggleUnifiedContentButton" Content="콘텐츠 닫기" Width="100" Height="26" Margin="0,0,8,0" 
-                                        Click="ToggleUnifiedContentButton_Click" ToolTip="Toggle Content column visibility"
-                                        Background="LightSteelBlue" Foreground="DarkBlue"/>
-
-                                            <Separator Margin="10,0"/>
-
-                                            <!-- ✨ Content Cell 높이 조절 (통합 로그) -->
-                                            <Label Content="Content 높이:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,6,0"/>
-                                            <TextBox Name="UnifiedContentCellHeightTextBox" Width="42" Height="26" Text="100" TextAlignment="Center" VerticalContentAlignment="Center" IsReadOnly="True" Margin="0,0,6,0"/>
-                                            <Button Name="UnifiedContentCellHeightDecreaseButton" Content="-" Width="30" Height="26" Margin="0,0,4,0" Click="UnifiedContentCellHeightDecrease_Click" ToolTip="Decrease Content Cell Height"/>
-                                            <Button Name="UnifiedContentCellHeightIncreaseButton" Content="+" Width="30" Height="26" Margin="0,0,8,0" Click="UnifiedContentCellHeightIncrease_Click" ToolTip="Increase Content Cell Height"/>
-                                            <Button Name="ApplyUnifiedContentCellHeightButton" Content="적용" Width="50" Height="26" Margin="0,0,12,0" Click="ApplyUnifiedContentCellHeight_Click" ToolTip="Apply Content Cell Height" Background="LightGreen"/>
-
-                                            <Separator Margin="10,0"/>
-
-                                            <!-- Export Button -->
-                                            <Button Name="ExportUnifiedLogButton" Content="📥 엑셀 다운로드" Width="120" Height="26" 
-                                        Click="ExportUnifiedLogButton_Click" ToolTip="Export unified log to Excel"
-                                        Background="LightGreen" Foreground="DarkBlue" Margin="0,0,10,0"/>
-
-                                            <!-- Status -->
-                                            <TextBlock Name="UnifiedLogStatusText" Text="통합 로그 준비 완료" 
-                                           VerticalAlignment="Center" FontWeight="SemiBold" Foreground="DarkBlue" FontSize="12"/>
-                                        </StackPanel>
-
-                                        <!-- Row 2: Filters -->
-                                        <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <!-- LogType Filter -->
-                                            <TextBlock Text="LogType:" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Margin="0,0,5,0"/>
-                                            <ComboBox Name="UnifiedLogTypeFilterComboBox" Width="120" Height="30" FontSize="14" 
-                                          ToolTip="Filter by log type" 
-                                          SelectionChanged="UnifiedLogTypeFilterComboBox_SelectionChanged"
-                                          Margin="0,0,10,0">
-                                                <ComboBoxItem Content="전체" Tag="ALL" IsSelected="True"/>
-                                                <ComboBoxItem Content="DATA" Tag="DATA"/>
-                                                <ComboBoxItem Content="EVENT" Tag="EVENT"/>
-                                                <ComboBoxItem Content="DEBUG" Tag="DEBUG"/>
-                                                <ComboBoxItem Content="EXCEPTION" Tag="EXCEPTION"/>
-                                            </ComboBox>
-
-                                            <Separator Margin="5,0"/>
-
-                                            <!-- Business/MsgId Filter (Multi-select) -->
-                                            <TextBlock Text="Business/MsgId:" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Margin="5,0,5,0"/>
-                                            <ComboBox Name="UnifiedBusinessMsgIdFilterComboBox" Width="250" Height="32" FontSize="14" 
-                                          ToolTip="Filter by Business or MsgId (Multi-select with checkboxes)" 
-                                          Margin="0,0,5,0" Padding="8,5" VerticalContentAlignment="Center"
-                                          IsEditable="True"
-                                          Text="Select">
-                                                <ComboBox.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                                      Checked="UnifiedBusinessMsgIdCheckBox_Checked"
-                                                      Unchecked="UnifiedBusinessMsgIdCheckBox_Unchecked"
-                                                      FontSize="14">
-                                                            <TextBlock Text="{Binding Value}"/>
-                                                        </CheckBox>
-                                                    </DataTemplate>
-                                                </ComboBox.ItemTemplate>
-                                            </ComboBox>
-                                            <Button Name="ClearUnifiedBusinessMsgIdFilterButton" Content="🔄" Width="28" Height="30" FontSize="13"
-                                        Click="ClearUnifiedBusinessMsgIdFilterButton_Click" ToolTip="Clear Business/MsgId filter" Margin="3,0,10,0"/>
-
-                                            <Separator Margin="5,0"/>
-
-                                            <!-- Content Filter -->
-                                            <TextBlock Text="Content:" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Margin="5,0,5,0"/>
-                                            <TextBox Name="UnifiedContentFilterTextBox" Width="300" Height="30" FontSize="14" 
-                                         ToolTip="고급 필터: (키워드1,키워드2) + (키워드3,키워드4) 형식 지원&#x0a;, = AND / + = OR / () = 그룹" 
-                                         TextChanged="UnifiedContentFilterTextBox_TextChanged"
-                                         Padding="5" VerticalContentAlignment="Center"
-                                         Margin="0,0,5,0"/>
-                                            <Button Name="ClearUnifiedContentFilterButton" Content="🔄" Width="28" Height="30" FontSize="13"
-                                        Click="ClearUnifiedContentFilterButton_Click" ToolTip="Clear Content filter" Margin="3,0,10,0"/>
-
-                                            <Separator Margin="5,0"/>
-
-                                            <!-- Clear All Filters Button -->
-                                            <Button Name="ClearUnifiedFiltersButton" Content="🔄 전체 필터 초기화" Width="140" Height="30" 
-                                        Click="ClearUnifiedFiltersButton_Click" ToolTip="Clear all unified log filters"
-                                        Background="LightYellow" Foreground="DarkOrange" Margin="5,0"/>
-                                        </StackPanel>
-                                    </Grid>
+                                            <Border Background="#EEF3F8" BorderBrush="#CAD6E4" BorderThickness="1" CornerRadius="4" Padding="6,3" Margin="0,0,6,0">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="LogType" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,5,0"/>
+                                                    <ComboBox Name="UnifiedLogTypeFilterComboBox" Width="100" Height="26" FontSize="13"
+                                                              ToolTip="로그 유형 필터" SelectionChanged="UnifiedLogTypeFilterComboBox_SelectionChanged" Margin="0,0,6,0">
+                                                        <ComboBoxItem Content="전체" Tag="ALL" IsSelected="True"/>
+                                                        <ComboBoxItem Content="DATA" Tag="DATA"/>
+                                                        <ComboBoxItem Content="EVENT" Tag="EVENT"/>
+                                                        <ComboBoxItem Content="DEBUG" Tag="DEBUG"/>
+                                                        <ComboBoxItem Content="EXCEPTION" Tag="EXCEPTION"/>
+                                                    </ComboBox>
+                                                    <TextBlock Text="Business/MsgId" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,5,0"/>
+                                                    <ComboBox Name="UnifiedBusinessMsgIdFilterComboBox" Width="180" Height="26" FontSize="13"
+                                                              ToolTip="Business 또는 MsgId 다중 필터" Margin="0,0,3,0" IsEditable="True" Text="Select">
+                                                        <ComboBox.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                                          Checked="UnifiedBusinessMsgIdCheckBox_Checked"
+                                                                          Unchecked="UnifiedBusinessMsgIdCheckBox_Unchecked">
+                                                                    <TextBlock Text="{Binding Value}"/>
+                                                                </CheckBox>
+                                                            </DataTemplate>
+                                                        </ComboBox.ItemTemplate>
+                                                    </ComboBox>
+                                                    <Button Name="ClearUnifiedBusinessMsgIdFilterButton" Content="×" Width="26" Height="26" FontSize="14"
+                                                            Click="ClearUnifiedBusinessMsgIdFilterButton_Click" ToolTip="Business/MsgId 필터 초기화" Margin="0,0,6,0"/>
+                                                    <TextBlock Text="Content" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,5,0"/>
+                                                    <TextBox Name="UnifiedContentFilterTextBox" Width="220" Height="26" FontSize="13"
+                                                             ToolTip="고급 필터: (키워드1,키워드2) + (키워드3,키워드4)" TextChanged="UnifiedContentFilterTextBox_TextChanged"
+                                                             Padding="4,2" VerticalContentAlignment="Center" Margin="0,0,3,0"/>
+                                                    <Button Name="ClearUnifiedContentFilterButton" Content="×" Width="26" Height="26" FontSize="14"
+                                                            Click="ClearUnifiedContentFilterButton_Click" ToolTip="Content 필터 초기화" Margin="0,0,6,0"/>
+                                                    <Button Name="ClearUnifiedFiltersButton" Content="전체 필터 초기화" Height="26" Padding="8,0"
+                                                            Click="ClearUnifiedFiltersButton_Click" ToolTip="모든 통합 로그 필터 초기화" Background="#FFF1C9"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </WrapPanel>
+                                        <TextBlock Name="UnifiedLogStatusText" DockPanel.Dock="Right" Text=""
+                                                   VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#3B5B84" FontSize="12" Margin="8,0"/>
+                                    </DockPanel>
                                 </Border>
 
                                 <!-- Unified DataGrid -->
@@ -1170,11 +1110,6 @@
                         </TabItem>
                     </TabControl>
                 </Grid>
-            </TabItem>
-            <TabItem Header="Setting" Name="mainSettingTb">
-                <views:SettingsControl x:Name="settingsControl" />
-            </TabItem>
-        </TabControl>
     </Grid>
     
 </Window>

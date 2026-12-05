@@ -600,6 +600,33 @@ namespace FACTOVA_LogAnalysis
             searchModeComboBox.SelectedIndex = 0;
         }
 
+        private void QuickTimePresetMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is System.Windows.Controls.MenuItem item && int.TryParse(item.Tag?.ToString(), out int selectedIndex))
+            {
+                timePresetComboBox.SelectedIndex = selectedIndex;
+            }
+        }
+
+        private void QuickSearchModeMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not System.Windows.Controls.MenuItem item)
+            {
+                return;
+            }
+
+            var tag = item.Tag?.ToString();
+            for (int i = 0; i < searchModeComboBox.Items.Count; i++)
+            {
+                if (searchModeComboBox.Items[i] is System.Windows.Controls.ComboBoxItem comboItem &&
+                    string.Equals(comboItem.Tag?.ToString(), tag, StringComparison.Ordinal))
+                {
+                    searchModeComboBox.SelectedIndex = i;
+                    break;
+                }
+            }
+        }
+
         /// <summary>
         /// 시간 입력 TextBox 초기화 및 이벤트 설정
         /// </summary>
@@ -970,7 +997,20 @@ namespace FACTOVA_LogAnalysis
 
         private void ToggleViewModeButton_Click(object sender, RoutedEventArgs e)
         {
-            _isFourPanelMode = !_isFourPanelMode;
+            SetDataGridViewMode(!_isFourPanelMode);
+        }
+
+        private void SetDataGridViewModeMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is System.Windows.Controls.MenuItem item)
+            {
+                SetDataGridViewMode(item.Tag?.ToString() == "Four");
+            }
+        }
+
+        private void SetDataGridViewMode(bool isFourPanelMode)
+        {
+            _isFourPanelMode = isFourPanelMode;
 
             var fourPanel = this.FindName("DataGridFourPanel") as UIElement;
             var tabPanel = this.FindName("DataGridTabPanel") as UIElement;
@@ -980,7 +1020,6 @@ namespace FACTOVA_LogAnalysis
                 tabPanel.Visibility = _isFourPanelMode ? Visibility.Collapsed : Visibility.Visible;
             }
 
-            // 탭 모드로 전환할 때 항상 DATA 탭(인덱스 0)으로 설정
             if (!_isFourPanelMode)
             {
                 var tab = this.FindName("DataGridTabPanel") as System.Windows.Controls.TabControl;
@@ -991,7 +1030,6 @@ namespace FACTOVA_LogAnalysis
             }
 
             TryPlaceDataGridIntoActiveHost();
-
             UpdateViewModeButtonText();
             UpdateGoToSameTimeButtonVisibility();
         }
@@ -1530,7 +1568,20 @@ namespace FACTOVA_LogAnalysis
 
         private void ToggleTextViewModeButton_Click(object sender, RoutedEventArgs e)
         {
-            _isTextFourPanelMode = !_isTextFourPanelMode;
+            SetTextViewMode(!_isTextFourPanelMode);
+        }
+
+        private void SetTextViewModeMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is System.Windows.Controls.MenuItem item)
+            {
+                SetTextViewMode(item.Tag?.ToString() == "Four");
+            }
+        }
+
+        private void SetTextViewMode(bool isFourPanelMode)
+        {
+            _isTextFourPanelMode = isFourPanelMode;
             TryPlaceTextIntoActiveHost();
             UpdateToggleTextButtonText();
         }
@@ -1882,6 +1933,26 @@ namespace FACTOVA_LogAnalysis
             workbook.SaveAs(filePath);
         }
         // end export helpers
+        private void DateSelector_SelectedDateChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            try
+            {
+                if (sender is not System.Windows.Controls.DatePicker datePicker || !datePicker.SelectedDate.HasValue)
+                    return;
+
+                var selected = datePicker.SelectedDate.Value.ToString("yyyy-MM-dd");
+                var combo = FindName("dateComboBox") as System.Windows.Controls.ComboBox;
+                if (combo?.ItemsSource is IEnumerable<string> dates && dates.Contains(selected))
+                {
+                    combo.SelectedItem = selected;
+                }
+            }
+            catch (Exception ex)
+            {
+                _workLogService.AddLog($"날짜 달력 선택 오류: {ex.Message}", WorkLogType.Error);
+            }
+        }
+
         private void DateComboBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
             try

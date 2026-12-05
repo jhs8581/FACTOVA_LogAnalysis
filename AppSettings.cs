@@ -38,7 +38,7 @@ public class AppSettings
     public int TextTabIndex { get; set; } = 0;
 
     // Load Options 체크박스 상태
-    public bool LoadTextChecked { get; set; } = true;
+    public bool LoadTextChecked { get; set; } = false;
     public bool LoadDataGridChecked { get; set; } = true;
     public bool LoadExecTimeChecked { get; set; } = false;
 

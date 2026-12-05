@@ -1,6 +1,9 @@
 ﻿using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Forms;
 using FACTOVA_LogAnalysis.Services;
 using WpfMessageBox = System.Windows.MessageBox;
@@ -10,6 +13,18 @@ namespace FACTOVA_LogAnalysis
     public partial class MainWindow
     {
         #region Path Management (moved)
+
+        private void UpdateCurrentLogFolderDisplay()
+        {
+            var display = FindName("CurrentLogFolderTextBlock") as System.Windows.Controls.TextBlock;
+            if (display != null)
+            {
+                display.Text = string.IsNullOrWhiteSpace(_logFolderPath)
+                    ? "📁 로그 폴더가 지정되지 않았습니다"
+                    : $"📁 {_logFolderPath}";
+                display.ToolTip = _logFolderPath;
+            }
+        }
 
         private void RestoreOrSetDefaultLogFolderPath()
         {
@@ -25,6 +40,7 @@ namespace FACTOVA_LogAnalysis
                     _logFileManager.LogFolderPath = savedPath;
                     _eventHandlerManager.LogFolderPath = savedPath; // EventHandlerManager에도 설정
                     LogFolderPathTextBox.Text = savedPath;
+                    UpdateCurrentLogFolderDisplay();
                     _workLogService.AddLog($"Restored saved log path: {savedPath}", WorkLogType.Success);
                 }
                 else
@@ -47,6 +63,7 @@ namespace FACTOVA_LogAnalysis
             _logFileManager.LogFolderPath = _logFolderPath;
             _eventHandlerManager.LogFolderPath = _logFolderPath; // EventHandlerManager에도 설정
             LogFolderPathTextBox.Text = _logFolderPath;
+            UpdateCurrentLogFolderDisplay();
             _workLogService.AddLog($"Default log path set: {_logFolderPath}", WorkLogType.Info);
         }
 
@@ -63,6 +80,7 @@ namespace FACTOVA_LogAnalysis
                     _logFileManager.LogFolderPath = _logFolderPath;
                     _eventHandlerManager.LogFolderPath = _logFolderPath; // EventHandlerManager에도 설정
                     LogFolderPathTextBox.Text = _logFolderPath;
+                    UpdateCurrentLogFolderDisplay();
 
                     _workLogService.AddLog($"Log folder changed: {_logFolderPath}", WorkLogType.Success);
                     SaveSelectedLogFolderPath(_logFolderPath);
@@ -70,6 +88,19 @@ namespace FACTOVA_LogAnalysis
                     // Reconfigure date selector based on new folder
                     TryConfigureDateSelectorFromLogFolder();
                 }
+            }
+        }
+
+        private void RefreshLogDatesButton_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                TryConfigureDateSelectorFromLogFolder();
+                _workLogService.AddLog("폴더의 로그 일자 목록을 새로고침했습니다.", WorkLogType.Success);
+            }
+            catch (Exception ex)
+            {
+                _workLogService.AddLog($"로그 일자 새로고침 오류: {ex.Message}", WorkLogType.Error);
             }
         }
 
@@ -92,6 +123,7 @@ namespace FACTOVA_LogAnalysis
             {
                 SetDefaultLogFolderPath();
                 SaveSelectedLogFolderPath(_logFolderPath);
+                UpdateCurrentLogFolderDisplay();
                 WpfMessageBox.Show("Log folder path has been reset to default.");
 
                 // Reconfigure date selector after resetting
@@ -104,6 +136,62 @@ namespace FACTOVA_LogAnalysis
         }
 
         // Configure date selector: if custom log folder set, switch to ComboBox bound to file dates
+        private void ConfigureDatePickerAvailableDates(List<string> dates)
+        {
+            var datePicker = FindName("dateSelector") as System.Windows.Controls.DatePicker;
+            if (datePicker == null)
+                return;
+
+            datePicker.BlackoutDates.Clear();
+
+            if (dates == null || dates.Count == 0)
+            {
+                datePicker.SelectedDate = null;
+                return;
+            }
+
+            var available = new HashSet<DateTime>();
+            foreach (var dateText in dates)
+            {
+                if (DateTime.TryParse(dateText, out var date))
+                {
+                    available.Add(date.Date);
+                }
+            }
+
+            if (available.Count == 0)
+            {
+                datePicker.SelectedDate = null;
+                return;
+            }
+
+            var minDate = available.Min();
+            var maxDate = available.Max();
+
+            if (minDate > DateTime.MinValue)
+            {
+                datePicker.BlackoutDates.Add(new CalendarDateRange(DateTime.MinValue, minDate.AddDays(-1)));
+            }
+
+            if (maxDate < DateTime.MaxValue)
+            {
+                datePicker.BlackoutDates.Add(new CalendarDateRange(maxDate.AddDays(1), DateTime.MaxValue));
+            }
+
+            for (var date = minDate; date <= maxDate; date = date.AddDays(1))
+            {
+                if (!available.Contains(date))
+                {
+                    datePicker.BlackoutDates.Add(new CalendarDateRange(date));
+                }
+            }
+
+            if (!datePicker.SelectedDate.HasValue || !available.Contains(datePicker.SelectedDate.Value.Date))
+            {
+                datePicker.SelectedDate = available.OrderByDescending(date => date).First();
+            }
+        }
+
         private void TryConfigureDateSelectorFromLogFolder()
         {
             try
@@ -114,6 +202,8 @@ namespace FACTOVA_LogAnalysis
                 // If no custom folder set -> show DatePicker
                 if (string.IsNullOrWhiteSpace(configured))
                 {
+                    var datePicker = FindName("dateSelector") as System.Windows.Controls.DatePicker;
+                    datePicker?.BlackoutDates.Clear();
                     SetDateSelectorMode(useCombo: false);
                     return;
                 }
@@ -124,20 +214,24 @@ namespace FACTOVA_LogAnalysis
                     _logFolderPath = configured;
 
                     var dates = ExtractDatesFromLogFilenames(configured);
+                    ConfigureDatePickerAvailableDates(dates);
                     var combo = FindName("dateComboBox") as System.Windows.Controls.ComboBox;
                     var datePicker = FindName("dateSelector") as System.Windows.Controls.DatePicker;
                     if (combo != null)
                     {
+                        var previousSelection = combo.SelectedItem?.ToString();
                         combo.ItemsSource = dates;
                         if (dates.Any())
                         {
-                            // select the first (most recent) date string
-                            combo.SelectedItem = dates[0];
+                            var selectedDate = !string.IsNullOrEmpty(previousSelection) && dates.Contains(previousSelection)
+                                ? previousSelection
+                                : dates[0];
+                            combo.SelectedItem = selectedDate;
 
                             // also update DatePicker for consistency if present
                             if (datePicker != null)
                             {
-                                if (DateTime.TryParse(dates[0], out DateTime parsed))
+                                if (DateTime.TryParse(selectedDate, out DateTime parsed))
                                 {
                                     datePicker.SelectedDate = parsed;
                                 }
@@ -149,6 +243,8 @@ namespace FACTOVA_LogAnalysis
                 }
                 else
                 {
+                    var datePicker = FindName("dateSelector") as System.Windows.Controls.DatePicker;
+                    datePicker?.BlackoutDates.Clear();
                     SetDateSelectorMode(useCombo: false);
                 }
             }
@@ -163,15 +259,18 @@ namespace FACTOVA_LogAnalysis
             var datePicker = FindName("dateSelector") as System.Windows.Controls.DatePicker;
             var combo = FindName("dateComboBox") as System.Windows.Controls.ComboBox;
 
-            if (useCombo)
+            if (datePicker != null)
             {
-                if (datePicker != null) datePicker.Visibility = Visibility.Collapsed;
-                if (combo != null) combo.Visibility = Visibility.Visible;
+                datePicker.Visibility = Visibility.Visible;
+                if (!datePicker.SelectedDate.HasValue)
+                {
+                    datePicker.SelectedDate = DateTime.Today;
+                }
             }
-            else
+
+            if (combo != null)
             {
-                if (datePicker != null) datePicker.Visibility = Visibility.Visible;
-                if (combo != null) combo.Visibility = Visibility.Collapsed;
+                combo.Visibility = useCombo ? Visibility.Visible : Visibility.Collapsed;
             }
         }
 
